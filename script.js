@@ -65,10 +65,26 @@ function renderDashboard() {
     }));
     runScoreAnimations(houses);
   }
-  const recent = $("recentRows");
-  if (recent) recent.innerHTML = rows.slice().sort((a,b) => (b.createdAt || "").localeCompare(a.createdAt || "")).slice(0,8)
-    .map(row => `<tr><td>${esc(row.date || "—")}</td><td>${esc(row.event)}</td><td>${esc(row.house)}</td><td>${esc(row.participant)}</td><td>${esc(row.rank)}</td><td>${esc(row.points)}</td></tr>`).join("")
-    || '<tr><td colspan="6" class="muted">No results recorded yet.</td></tr>';
+  const eventResults = $("eventWiseRows");
+  if (eventResults) {
+    const grouped = {};
+    rows.slice().sort((a,b) => String(a.event || "").localeCompare(String(b.event || "")) ||
+      String(a.house || "").localeCompare(String(b.house || "")) ||
+      String(a.participant || "").localeCompare(String(b.participant || "")))
+      .forEach(row => {
+        const eventName = row.event || "Unspecified Event";
+        (grouped[eventName] ||= []).push(row);
+      });
+    const eventNames = Object.keys(grouped);
+    eventResults.innerHTML = eventNames.length ? eventNames.map(eventName => `
+      <section class="event-result-group">
+        <h3>${esc(eventName)} <span>${grouped[eventName].length} result${grouped[eventName].length === 1 ? "" : "s"}</span></h3>
+        <div class="table-wrap"><table>
+          <thead><tr><th>S.No.</th><th>Date</th><th>House</th><th>Participant</th><th>Register No.</th><th>Rank</th><th>Points</th></tr></thead>
+          <tbody>${grouped[eventName].map((row,index) => `<tr><td>${index + 1}</td><td>${esc(row.date || "—")}</td><td>${esc(row.house)}</td><td>${esc(row.participant)}</td><td>${esc(row.regNo || "—")}</td><td>${esc(row.rank)}</td><td><strong>${esc(row.points)}</strong></td></tr>`).join("")}</tbody>
+        </table></div>
+      </section>`).join("") : '<p class="muted">No results recorded yet.</p>';
+  }
   setupScrollReveal();
 }
 function showHouse(house) {
@@ -78,14 +94,14 @@ function showHouse(house) {
     if (!people[row.participant]) people[row.participant] = { name: row.participant, regNo: row.regNo || "", points: 0, events: [] };
     people[row.participant].points += Number(row.points || 0); people[row.participant].events.push(row.event);
   });
-  section.innerHTML = `<h2>${esc(house)} — Participant Points</h2><div class="table-wrap"><table><thead><tr><th>Participant</th><th>Register No.</th><th>Events</th><th>Total Points</th></tr></thead><tbody>${Object.values(people).map(person => `<tr><td>${esc(person.name)}</td><td>${esc(person.regNo || "—")}</td><td>${esc(person.events.join(", "))}</td><td><strong>${person.points}</strong></td></tr>`).join("") || '<tr><td colspan="4" class="muted">No participants recorded for this house.</td></tr>'}</tbody></table></div>`;
+  section.innerHTML = `<h2>${esc(house)} — Participant Points</h2><div class="table-wrap"><table><thead><tr><th>S.No.</th><th>Participant</th><th>Register No.</th><th>Events</th><th>Total Points</th></tr></thead><tbody>${Object.values(people).map((person,index) => `<tr><td>${index + 1}</td><td>${esc(person.name)}</td><td>${esc(person.regNo || "—")}</td><td>${esc(person.events.join(", "))}</td><td><strong>${person.points}</strong></td></tr>`).join("") || '<tr><td colspan="5" class="muted">No participants recorded for this house.</td></tr>'}</tbody></table></div>`;
   section.classList.remove("house-details-updated"); requestAnimationFrame(() => section.classList.add("house-details-updated"));
   section.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function renderAdmin() {
   const body = $("adminRows"); if (!body) return;
   const rows = getResults().slice().sort((a,b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
-  body.innerHTML = rows.map(row => `<tr><td>${esc(row.date || "—")}</td><td>${esc(row.event)}</td><td>${esc(row.house)}</td><td>${esc(row.participant)}</td><td>${esc(row.regNo || "—")}</td><td>${esc(row.rank)}</td><td>${esc(row.points)}</td><td><button class="btn tiny" data-edit="${esc(row.id)}" type="button">Edit</button> <button class="btn tiny danger" data-delete="${esc(row.id)}" type="button">Delete</button></td></tr>`).join("");
+  body.innerHTML = rows.map((row,index) => `<tr><td>${index + 1}</td><td>${esc(row.date || "—")}</td><td>${esc(row.event)}</td><td>${esc(row.house)}</td><td>${esc(row.participant)}</td><td>${esc(row.regNo || "—")}</td><td>${esc(row.rank)}</td><td>${esc(row.points)}</td><td><button class="btn tiny" data-edit="${esc(row.id)}" type="button">Edit</button> <button class="btn tiny danger" data-delete="${esc(row.id)}" type="button">Delete</button></td></tr>`).join("");
   $("emptyAdmin").textContent = rows.length ? "" : "No results added yet.";
   body.querySelectorAll("[data-edit]").forEach(button => button.addEventListener("click", () => editResult(button.dataset.edit)));
   body.querySelectorAll("[data-delete]").forEach(button => button.addEventListener("click", () => deleteResult(button.dataset.delete)));
