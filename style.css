@@ -183,3 +183,20 @@ footer { padding: 22px 16px; color: #69768a; font-size: 12px; text-align: center
 .excel-error { color:#b42318; font-weight:650; }
 .excel-valid { color:#187044; font-weight:650; }
 #importExcel:disabled { opacity:.5; cursor:not-allowed; }
+
+
+/* Highest-scoring house and event-wise results */
+.house-card.highest-house { border: 2px solid #d6a514; border-top-width: 5px; background: linear-gradient(145deg, #fff9df, var(--surface)); box-shadow: 0 8px 24px #d6a51430; }
+.winner-label { display: inline-flex; align-items: center; padding: 5px 9px; border-radius: 20px; background: #f8e7a8; color: #765400; font-size: 11px; font-weight: 800; letter-spacing: .03em; }
+#eventWiseRows { display: grid; gap: 18px; }
+.event-result-card { min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
+.event-result-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
+.event-result-heading h3 { margin: 4px 0 0; color: var(--ink); }
+.event-result-heading > strong { color: var(--navy); font-size: 22px; white-space: nowrap; }
+.event-result-heading small { color: var(--muted); font-size: 12px; }
+.event-number { color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .12em; }
+.event-house-totals { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 13px; }
+.event-house-chip { padding: 6px 10px; border-radius: 20px; background: #f1f4f8; color: var(--ink); font-size: 12px; }
+.event-house-winner { background: #fff0bd; color: #765400; outline: 1px solid #e3bd50; }
+.event-empty { padding: 18px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
+@media (max-width: 600px) { .event-result-card { padding: 12px; } .event-result-heading h3 { font-size: 17px; } }
