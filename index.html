@@ -26,14 +26,21 @@
 <section class="stats" id="stats"></section>
 <h2>House Standings</h2>
 <section class="house-grid" id="houses"></section>
-<section class="panel" id="eventResults">
-    <div class="section-heading"><div><h2>Event-wise Results</h2><p class="muted">All recorded results, arranged separately for each event.</p></div></div>
-    <div id="eventWiseRows"></div>
-</section>
-<section class="panel" id="houseDetails">
-    <h2>Participant Points</h2>
-    <p class="muted">Select a house above to view participant-wise points.</p>
-</section>
+<div class="results-layout">
+  <div class="results-main">
+    <section class="panel" id="eventResults">
+      <div class="section-heading"><div><h2>Event-wise Results</h2><p class="muted">All recorded results, arranged separately for each event.</p></div></div>
+      <div id="eventWiseRows"></div>
+    </section>
+    <section class="panel" id="houseDetails">
+      <h2>Participant Points</h2>
+      <p class="muted">Select a house above to view participant-wise points.</p>
+    </section>
+  </div>
+  <aside class="panel event-summary-panel" aria-live="polite">
+    <div id="eventSummary"></div>
+  </aside>
+</div>
 </main>
 <footer>© 2026 Designed and Developed by itsmano2906@gmail.com </footer>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
