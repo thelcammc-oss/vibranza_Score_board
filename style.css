@@ -200,3 +200,81 @@ footer { padding: 22px 16px; color: #69768a; font-size: 12px; text-align: center
 .event-house-winner { background: #fff0bd; color: #765400; outline: 1px solid #e3bd50; }
 .event-empty { padding: 18px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
 @media (max-width: 600px) { .event-result-card { padding: 12px; } .event-result-heading h3 { font-size: 17px; } }
+
+
+/* Right-side summary of uploaded event scores */
+.results-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 285px;
+  align-items: start;
+  gap: 18px;
+}
+.results-main { min-width: 0; }
+.event-summary-panel {
+  position: sticky;
+  top: 18px;
+  margin-top: 20px;
+  padding: 0;
+  overflow: hidden;
+}
+.event-summary-top {
+  padding: 20px;
+  color: #fff;
+  background: linear-gradient(135deg, #142b59, #087fc4);
+}
+.event-summary-label {
+  display: block;
+  color: #dbeafe;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .08em;
+}
+.event-summary-top > strong {
+  display: block;
+  margin: 5px 0;
+  color: #fff;
+  font-size: 42px;
+  line-height: 1.1;
+}
+.event-summary-top small { color: #e1efff; }
+.event-summary-panel h3 {
+  margin: 18px 17px 8px;
+  color: var(--navy);
+  font-size: 15px;
+}
+.event-summary-list {
+  margin: 0;
+  padding: 0 17px 17px 38px;
+}
+.event-summary-list li {
+  padding: 11px 0;
+  border-bottom: 1px solid var(--line);
+}
+.event-summary-list li:last-child { border-bottom: 0; }
+.event-summary-list li > div { min-width: 0; }
+.event-summary-list li b {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--ink);
+  font-size: 13px;
+}
+.event-summary-list li span {
+  display: block;
+  margin-top: 3px;
+  color: var(--muted);
+  font-size: 11px;
+}
+.event-summary-list li > strong {
+  display: block;
+  margin-top: 5px;
+  color: #176fb1;
+  font-size: 13px;
+}
+.event-summary-panel > #eventSummary > p { padding: 0 17px 17px; }
+@media (max-width: 900px) {
+  .results-layout { grid-template-columns: minmax(0, 1fr) 245px; }
+}
+@media (max-width: 700px) {
+  .results-layout { grid-template-columns: 1fr; }
+  .event-summary-panel { position: static; margin-top: 0; }
+}
