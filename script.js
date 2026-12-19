@@ -65,26 +65,10 @@ function renderDashboard() {
     }));
     runScoreAnimations(houses);
   }
-  const eventResults = $("eventWiseRows");
-  if (eventResults) {
-    const grouped = {};
-    rows.slice().sort((a,b) => String(a.event || "").localeCompare(String(b.event || "")) ||
-      String(a.house || "").localeCompare(String(b.house || "")) ||
-      String(a.participant || "").localeCompare(String(b.participant || "")))
-      .forEach(row => {
-        const eventName = row.event || "Unspecified Event";
-        (grouped[eventName] ||= []).push(row);
-      });
-    const eventNames = Object.keys(grouped);
-    eventResults.innerHTML = eventNames.length ? eventNames.map(eventName => `
-      <section class="event-result-group">
-        <h3>${esc(eventName)} <span>${grouped[eventName].length} result${grouped[eventName].length === 1 ? "" : "s"}</span></h3>
-        <div class="table-wrap"><table>
-          <thead><tr><th>S.No.</th><th>Date</th><th>House</th><th>Participant</th><th>Register No.</th><th>Rank</th><th>Points</th></tr></thead>
-          <tbody>${grouped[eventName].map((row,index) => `<tr><td>${index + 1}</td><td>${esc(row.date || "—")}</td><td>${esc(row.house)}</td><td>${esc(row.participant)}</td><td>${esc(row.regNo || "—")}</td><td>${esc(row.rank)}</td><td><strong>${esc(row.points)}</strong></td></tr>`).join("")}</tbody>
-        </table></div>
-      </section>`).join("") : '<p class="muted">No results recorded yet.</p>';
-  }
+  const recent = $("recentRows");
+  if (recent) recent.innerHTML = rows.slice().sort((a,b) => (b.createdAt || "").localeCompare(a.createdAt || "")).slice(0,8)
+    .map(row => `<tr><td>${esc(row.date || "—")}</td><td>${esc(row.event)}</td><td>${esc(row.house)}</td><td>${esc(row.participant)}</td><td>${esc(row.rank)}</td><td>${esc(row.points)}</td></tr>`).join("")
+    || '<tr><td colspan="6" class="muted">No results recorded yet.</td></tr>';
   setupScrollReveal();
 }
 function showHouse(house) {
@@ -94,14 +78,14 @@ function showHouse(house) {
     if (!people[row.participant]) people[row.participant] = { name: row.participant, regNo: row.regNo || "", points: 0, events: [] };
     people[row.participant].points += Number(row.points || 0); people[row.participant].events.push(row.event);
   });
-  section.innerHTML = `<h2>${esc(house)} — Participant Points</h2><div class="table-wrap"><table><thead><tr><th>S.No.</th><th>Participant</th><th>Register No.</th><th>Events</th><th>Total Points</th></tr></thead><tbody>${Object.values(people).map((person,index) => `<tr><td>${index + 1}</td><td>${esc(person.name)}</td><td>${esc(person.regNo || "—")}</td><td>${esc(person.events.join(", "))}</td><td><strong>${person.points}</strong></td></tr>`).join("") || '<tr><td colspan="5" class="muted">No participants recorded for this house.</td></tr>'}</tbody></table></div>`;
+  section.innerHTML = `<h2>${esc(house)} — Participant Points</h2><div class="table-wrap"><table><thead><tr><th>Participant</th><th>Register No.</th><th>Events</th><th>Total Points</th></tr></thead><tbody>${Object.values(people).map(person => `<tr><td>${esc(person.name)}</td><td>${esc(person.regNo || "—")}</td><td>${esc(person.events.join(", "))}</td><td><strong>${person.points}</strong></td></tr>`).join("") || '<tr><td colspan="4" class="muted">No participants recorded for this house.</td></tr>'}</tbody></table></div>`;
   section.classList.remove("house-details-updated"); requestAnimationFrame(() => section.classList.add("house-details-updated"));
   section.scrollIntoView({ behavior: "smooth", block: "start" });
 }
 function renderAdmin() {
   const body = $("adminRows"); if (!body) return;
   const rows = getResults().slice().sort((a,b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
-  body.innerHTML = rows.map((row,index) => `<tr><td>${index + 1}</td><td>${esc(row.date || "—")}</td><td>${esc(row.event)}</td><td>${esc(row.house)}</td><td>${esc(row.participant)}</td><td>${esc(row.regNo || "—")}</td><td>${esc(row.rank)}</td><td>${esc(row.points)}</td><td><button class="btn tiny" data-edit="${esc(row.id)}" type="button">Edit</button> <button class="btn tiny danger" data-delete="${esc(row.id)}" type="button">Delete</button></td></tr>`).join("");
+  body.innerHTML = rows.map(row => `<tr><td>${esc(row.date || "—")}</td><td>${esc(row.event)}</td><td>${esc(row.house)}</td><td>${esc(row.participant)}</td><td>${esc(row.regNo || "—")}</td><td>${esc(row.rank)}</td><td>${esc(row.points)}</td><td><button class="btn tiny" data-edit="${esc(row.id)}" type="button">Edit</button> <button class="btn tiny danger" data-delete="${esc(row.id)}" type="button">Delete</button></td></tr>`).join("");
   $("emptyAdmin").textContent = rows.length ? "" : "No results added yet.";
   body.querySelectorAll("[data-edit]").forEach(button => button.addEventListener("click", () => editResult(button.dataset.edit)));
   body.querySelectorAll("[data-delete]").forEach(button => button.addEventListener("click", () => deleteResult(button.dataset.delete)));
@@ -122,6 +106,68 @@ async function deleteResult(id) {
 }
 async function refreshResults() { try { await loadResults(); renderAll(); } catch (error) { reportError(error); } }
 
+// Excel import: validate spreadsheet rows, preview them, then insert into Supabase.
+let excelImportRows = [];
+const EXCEL_HOUSES = ["Yellow House", "Blue House", "Red House", "Green House"];
+const EXCEL_RANKS = ["1st Place", "2nd Place", "3rd Place", "Participation", "Special Award"];
+function excelHeader(value) { return String(value ?? "").trim().toLowerCase().replace(/[\s._-]+/g, ""); }
+function excelValue(row, aliases) { const key = Object.keys(row).find(item => aliases.includes(excelHeader(item))); return key === undefined ? "" : row[key]; }
+function excelDate(value) {
+  if (!value) return "";
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString().slice(0, 10);
+  if (typeof value === "number" && window.XLSX?.SSF) { const d = XLSX.SSF.parse_date_code(value); if (d) return `${d.y}-${String(d.m).padStart(2,"0")}-${String(d.d).padStart(2,"0")}`; }
+  const t = String(value).trim(); if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(t)) return t;
+  const d = new Date(t); return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
+}
+function normalizeExcelRow(source, index) {
+  const event = String(excelValue(source,["event","eventname","competition","competitionname"])).trim();
+  const houseRaw = String(excelValue(source,["house","housename","team"])).trim();
+  const participant = String(excelValue(source,["participant","participantname","name","studentname"])).trim();
+  const regNo = String(excelValue(source,["regno","registernumber","registrationnumber"])).trim();
+  const rankRaw = String(excelValue(source,["rank","position","place","result"])).trim();
+  const pointsRaw = excelValue(source,["points","point","score"]), points = Number(pointsRaw);
+  const date = excelDate(excelValue(source,["date","eventdate"]));
+  const remarks = String(excelValue(source,["remarks","remark","notes"])).trim();
+  const house = EXCEL_HOUSES.find(x => x.toLowerCase() === houseRaw.toLowerCase()) || houseRaw;
+  const rank = EXCEL_RANKS.find(x => x.toLowerCase() === rankRaw.toLowerCase()) || rankRaw;
+  const errors=[]; if(!event) errors.push("Event is required"); if(!EXCEL_HOUSES.includes(house)) errors.push("House must be Yellow, Blue, Red or Green House");
+  if(!participant) errors.push("Participant is required"); if(!EXCEL_RANKS.includes(rank)) errors.push("Invalid rank");
+  if(pointsRaw === "" || pointsRaw === null || pointsRaw === undefined || !Number.isFinite(points) || points < 0) errors.push("Points must be a number 0 or above");
+  return {excelRow:index+2,event,house,participant,regNo,rank,points,date,remarks,errors};
+}
+function setExcelStatus(message,isError=false) { const el=$("excelImportStatus"); if(el){el.textContent=message;el.classList.toggle("excel-error",isError);} }
+function renderExcelPreview() {
+  const wrap=$("excelPreviewWrap"), body=$("excelPreviewRows"), button=$("importExcel"); if(!wrap||!body||!button)return;
+  wrap.hidden=!excelImportRows.length;
+  body.innerHTML=excelImportRows.map(r=>`<tr><td>${r.excelRow}</td><td>${esc(r.event)}</td><td>${esc(r.house)}</td><td>${esc(r.participant)}</td><td>${esc(r.regNo||"—")}</td><td>${esc(r.rank)}</td><td>${esc(r.points)}</td><td class="${r.errors.length?"excel-error":"excel-valid"}">${esc(r.errors.join("; ")||"Ready")}</td></tr>`).join("");
+  const valid=excelImportRows.filter(r=>!r.errors.length).length; button.disabled=valid===0;
+  setExcelStatus(`${excelImportRows.length} row(s) found · ${valid} ready to import · ${excelImportRows.length-valid} invalid.`);
+}
+async function readExcelFile(file) {
+  if(!window.XLSX) throw new Error("Excel reader did not load. Check your internet connection and reload.");
+  const wb=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true}), sheet=wb.Sheets[wb.SheetNames[0]];
+  if(!sheet) throw new Error("The selected file does not contain a worksheet.");
+  const rows=XLSX.utils.sheet_to_json(sheet,{defval:"",raw:true}); if(!rows.length) throw new Error("No data rows found. Put column headings in the first row.");
+  excelImportRows=rows.map(normalizeExcelRow); renderExcelPreview();
+}
+async function importExcelResults() {
+  const valid=excelImportRows.filter(r=>!r.errors.length); if(!valid.length)return; const skipped=excelImportRows.length-valid.length;
+  if(!confirm(`Import ${valid.length} valid result(s) into the live scoreboard?${skipped?` ${skipped} invalid row(s) will be skipped.`:""} Existing results will not be deleted.`))return;
+  const button=$("importExcel"); button.disabled=true; button.textContent="Importing...";
+  try {
+    const payload=valid.map(resultToDatabase);
+    for(let i=0;i<payload.length;i+=100){const {error}=await supabaseClient.from("results").insert(payload.slice(i,i+100));if(error)throw error;}
+    await refreshResults(); excelImportRows=[]; $("excelFile").value=""; $("excelPreviewWrap").hidden=true;
+    setExcelStatus(`Successfully imported ${valid.length} result(s). ${skipped} invalid row(s) skipped.`); alert(`Successfully imported ${valid.length} result(s).`);
+  } catch(error){reportError(error);setExcelStatus(`Import stopped: ${error.message||error}`,true);}
+  finally{button.textContent="Import Results";button.disabled=!excelImportRows.some(r=>!r.errors.length);}
+}
+function downloadExcelTemplate() {
+  if(!window.XLSX)return alert("Template download unavailable. Check your internet connection and reload.");
+  const rows=[["Event","House","Participant","RegNo","Rank","Points","Date","Remarks"],["Solo Dance","Yellow House","Student Name","REG001","1st Place",10,"2026-12-19",""]];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),"Results");XLSX.writeFile(wb,"VIBRANZA_Results_Template.xlsx");
+}
+
 document.addEventListener("DOMContentLoaded", async () => {
   await refreshResults();
   const form = $("resultForm");
@@ -138,6 +184,9 @@ document.addEventListener("DOMContentLoaded", async () => {
     clearForm(); await refreshResults();
   });
   $("cancelEdit")?.addEventListener("click", clearForm);
+  $("excelFile")?.addEventListener("change", async event => { const file=event.target.files?.[0]; excelImportRows=[]; if(!file)return; try{await readExcelFile(file);}catch(error){setExcelStatus(error.message||String(error),true);$("importExcel").disabled=true;} });
+  $("importExcel")?.addEventListener("click", importExcelResults);
+  $("downloadExcelTemplate")?.addEventListener("click", downloadExcelTemplate);
   $("exportCsv")?.addEventListener("click", () => {
     const rows = getResults(), fields = ["date","event","house","participant","regNo","rank","points","remarks"];
     const csv = [fields.join(","), ...rows.map(row => fields.map(key => '"' + String(row[key] ?? "").replace(/"/g,'""') + '"').join(","))].join("\r\n");
