@@ -69,6 +69,7 @@ function renderDashboard() {
     runScoreAnimations(houses);
   }
   renderEventWiseResults(rows);
+  renderEventSummary(rows);
   const recent = $("recentRows");
   if (recent) recent.innerHTML = rows.slice().sort((a,b) => (b.createdAt || "").localeCompare(a.createdAt || "")).slice(0,8)
     .map(row => `<tr><td>${esc(row.date || "—")}</td><td>${esc(row.event)}</td><td>${esc(row.house)}</td><td>${esc(row.participant)}</td><td>${esc(row.rank)}</td><td>${esc(row.points)}</td></tr>`).join("")
@@ -97,6 +98,27 @@ function renderEventWiseResults(rows = getResults()) {
     const orderedRows = eventRows.slice().sort((a, b) => HOUSE_NAMES.indexOf(a.house) - HOUSE_NAMES.indexOf(b.house) || String(a.participant || "").localeCompare(String(b.participant || "")));
     return `<article class="event-result-card"><div class="event-result-heading"><div><span class="event-number">EVENT ${eventIndex + 1}</span><h3>${esc(eventName)}</h3></div><strong>${eventRows.reduce((sum, row) => sum + Number(row.points || 0), 0)} <small>pts</small></strong></div><div class="event-house-totals">${eventTotals.filter(item => item.points > 0).sort((a,b) => b.points-a.points).map(item => `<span class="event-house-chip ${winners.has(item.house) ? "event-house-winner" : ""}">${winners.has(item.house) ? "🏆 " : ""}${esc(item.house)}: <b>${item.points}</b></span>`).join("") || '<span class="muted">No points awarded</span>'}</div><div class="table-wrap"><table><thead><tr><th>S.No.</th><th>House</th><th>Participant</th><th>Register No.</th><th>Rank</th><th>Points</th></tr></thead><tbody>${orderedRows.map((row, index) => `<tr><td>${index + 1}</td><td>${esc(row.house)}</td><td>${esc(row.participant)}</td><td>${esc(row.regNo || "—")}</td><td>${esc(row.rank || "—")}</td><td><strong>${esc(row.points)}</strong></td></tr>`).join("")}</tbody></table></div></article>`;
   }).join("");
+}
+
+function renderEventSummary(rows = getResults()) {
+  const panel = $("eventSummary");
+  if (!panel) return;
+  const events = new Map();
+  rows.forEach(row => {
+    const name = String(row.event || "Unspecified Event").trim() || "Unspecified Event";
+    if (!events.has(name)) events.set(name, { count: 0, points: 0 });
+    const item = events.get(name);
+    item.count += 1;
+    item.points += Number(row.points || 0);
+  });
+  const list = [...events.entries()].sort(([a], [b]) =>
+    a.localeCompare(b, undefined, { sensitivity: "base" })
+  );
+  panel.innerHTML = `<div class="event-summary-top"><span class="event-summary-label">TOTAL EVENTS UPLOADED</span><strong>${list.length}</strong><small>${rows.length} score record${rows.length === 1 ? "" : "s"} uploaded</small></div>
+    <h3>Uploaded Event Details</h3>
+    ${list.length ? `<ol class="event-summary-list">${list.map(([name, info]) =>
+      `<li><div><b>${esc(name)}</b><span>${info.count} score record${info.count === 1 ? "" : "s"}</span></div><strong>${info.points} pts</strong></li>`
+    ).join("")}</ol>` : '<p class="muted">No event scores uploaded yet.</p>'}`;
 }
 
 function showHouse(house) {
