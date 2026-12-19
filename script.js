@@ -1,280 +1,224 @@
-:root {
-  --navy: #172554;
-  --navy-deep: #0b1633;
-  --blue: #168bd2;
-  --blue-soft: #e8f5ff;
-  --gold: #f4bd18;
-  --ink: #182238;
-  --muted: #667085;
-  --line: #e4e9f1;
-  --bg: #f4f7fb;
-  --surface: #fff;
-  --shadow: 0 12px 34px rgba(20, 38, 72, .08);
+let resultsCache = [];
+const HOUSE_NAMES = ["Yellow House", "Blue House", "Red House", "Green House"];
+const $ = (id) => document.getElementById(id);
+
+async function loadResults() {
+  const { data, error } = await supabaseClient
+    .from("results").select("*").order("created_at", { ascending: false });
+  if (error) throw error;
+  resultsCache = (data || []).map(resultFromDatabase);
+  return resultsCache;
 }
-* { box-sizing: border-box; }
-html { scroll-behavior: smooth; }
-body {
-  margin: 0;
-  color: var(--ink);
-  background: var(--bg);
-  font-family: Inter, "Segoe UI", Arial, sans-serif;
-  line-height: 1.55;
+function getResults() { return resultsCache; }
+function reportError(error) {
+  console.error(error);
+  alert(`Supabase error: ${error.message || error}`);
 }
-button, input, select { font: inherit; }
-.topbar {
-  min-height: 88px;
-  padding: 14px max(22px, calc((100% - 1180px) / 2));
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 24px;
-  color: #fff;
-  background: linear-gradient(110deg, var(--navy-deep), #173b72);
-  border-bottom: 4px solid var(--gold);
-  box-shadow: 0 5px 18px #0b163322;
+function esc(value) {
+  return String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-.topbar > div:first-child { min-width: 0; }
-.topbar strong { display: block; font-size: 18px; letter-spacing: .055em; line-height: 1.25; }
-.topbar span { display: block; color: #d7e6f7; font-size: 12px; margin-top: 3px; }
-.topbar small { display: block; color: #b9cce2; font-size: 10px; line-height: 1.45; margin-top: 5px; }
-.topbar nav { display: flex; align-items: center; gap: 12px; flex: 0 0 auto; }
-.topbar a { color: #fff; text-decoration: none; font-size: 14px; font-weight: 650; padding: 9px 12px; border-radius: 9px; }
-.topbar a:hover { background: #ffffff1a; }
-.topbar .btn { color: var(--navy); background: var(--gold); }
-.college-logo { width: 66px; height: 66px; flex: 0 0 66px; object-fit: contain; display: block; float: left; margin: 0 14px 0 0; padding: 3px; background: #fff; border-radius: 50%; }
-.container { width: min(1180px, calc(100% - 36px)); margin: 34px auto 46px; }
-.hero {
-  position: relative; overflow: hidden; isolation: isolate;
-  display: flex; align-items: center; min-height: 210px; padding: 38px 42px;
-  color: #fff; border-radius: 22px;
-  background: radial-gradient(circle at 88% 20%, #ffffff28 0 3px, transparent 4px), linear-gradient(120deg, #122b59, #087fc4 72%, #19a5d0);
-  box-shadow: 0 18px 40px #12376525;
+function totalFor(house, rows = getResults()) {
+  return rows.filter(r => r.house === house).reduce((sum, r) => sum + Number(r.points || 0), 0);
 }
-.hero::after { content: ""; position: absolute; z-index: -1; width: 290px; height: 290px; right: 4%; top: -95px; border: 1px solid #ffffff33; border-radius: 50%; box-shadow: 0 0 0 28px #ffffff0c, 0 0 0 58px #ffffff0a; }
-.hero h1, .page-heading h1 { font-size: clamp(32px, 5vw, 48px); line-height: 1.08; margin: 7px 0 10px; letter-spacing: -.035em; }
-.hero p { margin: 8px 0 0; color: #e2efff; }
-.eyebrow { margin: 0; color: #ffd95c; font-size: 11px; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
-.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin: 22px 0 34px; }
-.stat, .panel, .house-card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); }
-.stat { padding: 20px 22px; border-top: 3px solid var(--gold); }
-.stat span { display: block; color: var(--muted); font-size: 13px; font-weight: 600; }
-.stat strong { display: block; color: var(--navy); font-size: 34px; line-height: 1.1; margin-top: 8px; }
-.container > h2, .panel h2, h2 { color: var(--navy); font-size: 21px; letter-spacing: -.02em; margin: 0 0 16px; }
-.house-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin: 16px 0 30px; }
-.house-card { min-height: 160px; padding: 19px; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; text-align: left; cursor: pointer; color: var(--ink); transition: transform .18s ease, box-shadow .18s ease; }
-.house-card:hover, .house-card:focus-visible { transform: translateY(-4px); box-shadow: 0 16px 32px #10213f18; outline: none; }
-.house-card > span { font-weight: 750; }
-.house-card strong { color: var(--navy); font-size: 30px; line-height: 1.15; }
-.house-card small { color: var(--muted); font-size: 13px; }
-.house-card em { margin-top: auto; color: #176fb1; font-size: 12px; font-style: normal; font-weight: 650; }
-.house-0 { border-top: 4px solid #e7b40c; }
-.house-1 { border-top: 4px solid #2875dc; }
-.house-2 { border-top: 4px solid #d84949; }
-.house-3 { border-top: 4px solid #34a56a; }
-.panel { margin: 20px 0; padding: 22px; }
-.table-wrap { overflow-x: auto; border: 1px solid var(--line); border-radius: 11px; }
-table { width: 100%; min-width: 650px; border-collapse: collapse; font-size: 14px; }
-th, td { padding: 13px 14px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
-th { color: #526078; background: #f6f8fc; font-size: 11px; font-weight: 800; letter-spacing: .07em; text-transform: uppercase; }
-tbody tr:last-child td { border-bottom: 0; }
-tbody tr:hover { background: #f8fbff; }
-.muted { color: var(--muted); }
-.page-heading { margin-bottom: 20px; }
-.page-heading .eyebrow { color: #9a7200; }
-.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 17px; }
-.form-grid label, .login-card label { display: block; margin-bottom: 7px; color: #344054; font-size: 13px; font-weight: 700; }
-.form-grid input, .form-grid select, .login-card input { width: 100%; min-width: 0; padding: 11px 12px; color: var(--ink); background: #fff; border: 1px solid #ccd5e2; border-radius: 9px; outline: none; transition: border-color .15s, box-shadow .15s; }
-.form-grid input:focus, .form-grid select:focus, .login-card input:focus { border-color: #258dce; box-shadow: 0 0 0 3px #168bd21c; }
-.form-actions { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 10px; padding-top: 2px; }
-.btn { display: inline-flex; align-items: center; justify-content: center; border: 0; border-radius: 9px; padding: 10px 15px; color: #26344a; background: #edf1f6; font-weight: 750; cursor: pointer; transition: filter .15s, transform .15s; }
-.btn:hover { filter: brightness(.97); transform: translateY(-1px); }
-.btn.primary { color: #fff; background: #176fb1; }
-.btn.secondary { color: #174a78; background: #e8f3fb; }
-.btn.danger { color: #a52626; background: #ffeded; }
-.btn.small { padding: 8px 12px; }
-.btn.tiny { padding: 6px 9px; font-size: 12px; }
-.full { width: 100%; margin-top: 20px; }
-.section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-footer { padding: 22px 16px; color: #69768a; font-size: 12px; text-align: center; }
-.login-page { min-height: 100vh; display: grid; place-items: center; padding: 22px; background: radial-gradient(circle at 15% 10%, #e8b928 0 2px, transparent 3px), linear-gradient(135deg, #0b1633, #174276 60%, #168bd2); }
-.login-card { width: min(100%, 420px); padding: 34px; background: #fff; border: 1px solid #ffffff80; border-radius: 20px; box-shadow: 0 24px 70px #06132966; }
-.brand-mark { width: 54px; height: 54px; display: grid; place-items: center; border-radius: 16px; color: var(--navy); background: var(--gold); font-size: 25px; font-weight: 900; box-shadow: 0 7px 16px #c18b1f33; }
-.login-card .eyebrow { margin-top: 21px; color: #9a7200; }
-.login-card h1 { margin: 3px 0 6px; color: var(--navy); font-size: 30px; }
-.login-card > .muted { margin: 0 0 22px; }
-.login-card label { margin-top: 16px; }
-.error { min-height: 18px; color: #b42318; font-size: 13px; }
-.back-link { display: block; margin-top: 14px; color: #176fb1; text-align: center; text-decoration: none; font-size: 13px; font-weight: 650; }
-.back-link:hover { text-decoration: underline; }
-@media (max-width: 760px) {
-  .topbar { padding: 13px 17px; }
-  .topbar strong { font-size: 16px; }
-  .college-logo { width: 54px; height: 54px; flex-basis: 54px; margin-right: 10px; }
-  .container { margin: 22px auto 34px; }
-  .hero { min-height: 185px; padding: 28px; }
-  .house-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .stats { gap: 11px; }
-  .stat { padding: 17px; }
-  .stat strong { font-size: 28px; }
-  .form-grid { grid-template-columns: 1fr; }
-  .form-actions { grid-column: auto; }
+function animateNumber(element, target) {
+  if (!element) return;
+  const value = Number(target) || 0, duration = 900, start = performance.now();
+  const format = new Intl.NumberFormat();
+  function frame(now) {
+    const progress = Math.min((now - start) / duration, 1);
+    element.textContent = format.format(Math.round(value * (1 - Math.pow(1 - progress, 4))));
+    if (progress < 1) requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
 }
-@media (max-width: 520px) {
-  .topbar { align-items: flex-start; flex-wrap: wrap; gap: 10px; }
-  .topbar nav { width: 100%; justify-content: flex-end; }
-  .topbar small { font-size: 9px; }
-  .stats { grid-template-columns: 1fr; }
-  .house-grid { grid-template-columns: 1fr; }
-  .house-card { min-height: 135px; }
-  .hero { padding: 25px 22px; }
-  .panel { padding: 17px; }
-  .section-heading { align-items: flex-start; flex-direction: column; }
-  .login-card { padding: 27px 23px; }
+function runScoreAnimations(root = document) {
+  root.querySelectorAll("[data-count]").forEach(element => {
+    if (element.dataset.countStarted) return;
+    element.dataset.countStarted = "true";
+    animateNumber(element, element.dataset.count);
+  });
+}
+function setupScrollReveal() {
+  const targets = document.querySelectorAll(".stats .stat, .house-card, .panel");
+  if (!("IntersectionObserver" in window)) {
+    targets.forEach(el => el.classList.add("is-visible")); return;
+  }
+  const observer = new IntersectionObserver(entries => entries.forEach(entry => {
+    if (entry.isIntersecting) {
+      entry.target.classList.add("is-visible"); runScoreAnimations(entry.target); observer.unobserve(entry.target);
+    }
+  }), { threshold: 0.12 });
+  targets.forEach(el => observer.observe(el));
+}
+function renderDashboard() {
+  const rows = getResults(), total = rows.reduce((sum, row) => sum + Number(row.points || 0), 0);
+  const stats = $("stats");
+  if (stats) {
+    stats.innerHTML = `<article class="stat"><span>Recorded Results</span><strong data-count="${rows.length}">0</strong></article><article class="stat"><span>Total Points Awarded</span><strong data-count="${total}">0</strong></article><article class="stat"><span>Houses</span><strong data-count="4">0</strong></article>`;
+    runScoreAnimations(stats);
+  }
+  const houseTotals = HOUSE_NAMES.map(house => ({ house, points: totalFor(house, rows) }));
+  const highestPoints = Math.max(0, ...houseTotals.map(item => item.points));
+  const leadingHouses = new Set(houseTotals.filter(item => item.points === highestPoints && highestPoints > 0).map(item => item.house));
+  const houses = $("houses");
+  if (houses) {
+    houses.innerHTML = HOUSE_NAMES.map((house, index) => `<button class="house-card house-${index}${leadingHouses.has(house) ? " highest-house" : ""}" data-house="${house}" type="button">${leadingHouses.has(house) ? '<span class="winner-label">🏆 Highest Points</span>' : ""}<span>${house}</span><strong><span data-count="${totalFor(house, rows)}">0</span> <small>pts</small></strong><em>View participants →</em></button>`).join("");
+    houses.querySelectorAll("[data-house]").forEach(button => button.addEventListener("click", () => {
+      showHouse(button.dataset.house); button.classList.remove("is-selected"); requestAnimationFrame(() => button.classList.add("is-selected"));
+    }));
+    runScoreAnimations(houses);
+  }
+  renderEventWiseResults(rows);
+  const recent = $("recentRows");
+  if (recent) recent.innerHTML = rows.slice().sort((a,b) => (b.createdAt || "").localeCompare(a.createdAt || "")).slice(0,8)
+    .map(row => `<tr><td>${esc(row.date || "—")}</td><td>${esc(row.event)}</td><td>${esc(row.house)}</td><td>${esc(row.participant)}</td><td>${esc(row.rank)}</td><td>${esc(row.points)}</td></tr>`).join("")
+    || '<tr><td colspan="6" class="muted">No results recorded yet.</td></tr>';
+  setupScrollReveal();
 }
 
-/* Student dashboard polish and gentle motion */
-@keyframes dashboardRise {
-  from { opacity: 0; transform: translateY(12px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes heroGlow {
-  0%, 100% { opacity: .5; transform: scale(.96); }
-  50% { opacity: .9; transform: scale(1.04); }
-}
-.hero { animation: dashboardRise .55s ease-out both; }
-.hero::after { animation: heroGlow 7s ease-in-out infinite; }
-.stats .stat { animation: dashboardRise .5s ease-out both; }
-.stats .stat:nth-child(2) { animation-delay: .08s; }
-.stats .stat:nth-child(3) { animation-delay: .16s; }
-.house-card { animation: dashboardRise .48s ease-out both; }
-.house-card:nth-child(2) { animation-delay: .06s; }
-.house-card:nth-child(3) { animation-delay: .12s; }
-.house-card:nth-child(4) { animation-delay: .18s; }
-.house-card::before { content: ""; width: 38px; height: 4px; margin: -19px 0 3px; border-radius: 8px; background: currentColor; opacity: .16; }
-.house-0 { color: #826200; }
-.house-1 { color: #1856a6; }
-.house-2 { color: #a62d32; }
-.house-3 { color: #197247; }
-.house-card strong { color: var(--navy); }
-.panel { animation: dashboardRise .55s ease-out both; }
-.panel h2 { display: flex; align-items: center; gap: 10px; }
-.panel h2::before { content: ""; width: 5px; height: 22px; border-radius: 4px; background: var(--gold); }
-#houseDetails { scroll-margin-top: 20px; }
-.house-card:active { transform: translateY(-1px) scale(.99); }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+function renderEventWiseResults(rows = getResults()) {
+  const container = $("eventWiseRows");
+  if (!container) return;
+  const events = new Map();
+  rows.forEach(row => {
+    const eventName = String(row.event || "Unspecified Event").trim() || "Unspecified Event";
+    if (!events.has(eventName)) events.set(eventName, []);
+    events.get(eventName).push(row);
+  });
+  const sortedEvents = [...events.entries()].sort(([a], [b]) => a.localeCompare(b, undefined, { sensitivity: "base" }));
+  if (!sortedEvents.length) {
+    container.innerHTML = '<p class="muted event-empty">No event results recorded yet. Results will appear here after they are added.</p>';
+    return;
+  }
+  container.innerHTML = sortedEvents.map(([eventName, eventRows], eventIndex) => {
+    const eventTotals = HOUSE_NAMES.map(house => ({ house, points: eventRows.filter(row => row.house === house).reduce((sum, row) => sum + Number(row.points || 0), 0) }));
+    const topPoints = Math.max(0, ...eventTotals.map(item => item.points));
+    const winners = new Set(eventTotals.filter(item => item.points === topPoints && topPoints > 0).map(item => item.house));
+    const orderedRows = eventRows.slice().sort((a, b) => HOUSE_NAMES.indexOf(a.house) - HOUSE_NAMES.indexOf(b.house) || String(a.participant || "").localeCompare(String(b.participant || "")));
+    return `<article class="event-result-card"><div class="event-result-heading"><div><span class="event-number">EVENT ${eventIndex + 1}</span><h3>${esc(eventName)}</h3></div><strong>${eventRows.reduce((sum, row) => sum + Number(row.points || 0), 0)} <small>pts</small></strong></div><div class="event-house-totals">${eventTotals.filter(item => item.points > 0).sort((a,b) => b.points-a.points).map(item => `<span class="event-house-chip ${winners.has(item.house) ? "event-house-winner" : ""}">${winners.has(item.house) ? "🏆 " : ""}${esc(item.house)}: <b>${item.points}</b></span>`).join("") || '<span class="muted">No points awarded</span>'}</div><div class="table-wrap"><table><thead><tr><th>S.No.</th><th>House</th><th>Participant</th><th>Register No.</th><th>Rank</th><th>Points</th></tr></thead><tbody>${orderedRows.map((row, index) => `<tr><td>${index + 1}</td><td>${esc(row.house)}</td><td>${esc(row.participant)}</td><td>${esc(row.regNo || "—")}</td><td>${esc(row.rank || "—")}</td><td><strong>${esc(row.points)}</strong></td></tr>`).join("")}</tbody></table></div></article>`;
+  }).join("");
 }
 
-/* JavaScript-driven dashboard animation states */
-.stats .stat, .house-card, .panel { opacity: 0; transform: translateY(12px); transition: opacity .45s ease, transform .45s ease, box-shadow .18s ease; }
-.stats .stat.is-visible, .house-card.is-visible, .panel.is-visible { opacity: 1; transform: translateY(0); }
-.house-card.is-selected { box-shadow: 0 0 0 3px #f4bd184d, 0 14px 28px #10213f18; }
-.house-details-updated { animation: dashboardRise .4s ease-out both; }
-@media (prefers-reduced-motion: reduce) {
-  .stats .stat, .house-card, .panel, .house-details-updated { opacity: 1; transform: none; animation: none !important; transition: none !important; }
+function showHouse(house) {
+  const section = $("houseDetails"); if (!section) return;
+  const people = {};
+  getResults().filter(row => row.house === house).forEach(row => {
+    if (!people[row.participant]) people[row.participant] = { name: row.participant, regNo: row.regNo || "", points: 0, events: [] };
+    people[row.participant].points += Number(row.points || 0); people[row.participant].events.push(row.event);
+  });
+  section.innerHTML = `<h2>${esc(house)} — Participant Points</h2><div class="table-wrap"><table><thead><tr><th>Participant</th><th>Register No.</th><th>Events</th><th>Total Points</th></tr></thead><tbody>${Object.values(people).map(person => `<tr><td>${esc(person.name)}</td><td>${esc(person.regNo || "—")}</td><td>${esc(person.events.join(", "))}</td><td><strong>${person.points}</strong></td></tr>`).join("") || '<tr><td colspan="4" class="muted">No participants recorded for this house.</td></tr>'}</tbody></table></div>`;
+  section.classList.remove("house-details-updated"); requestAnimationFrame(() => section.classList.add("house-details-updated"));
+  section.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+function renderAdmin() {
+  const body = $("adminRows"); if (!body) return;
+  const rows = getResults().slice().sort((a,b) => (b.createdAt || "").localeCompare(a.createdAt || ""));
+  body.innerHTML = rows.map(row => `<tr><td>${esc(row.date || "—")}</td><td>${esc(row.event)}</td><td>${esc(row.house)}</td><td>${esc(row.participant)}</td><td>${esc(row.regNo || "—")}</td><td>${esc(row.rank)}</td><td>${esc(row.points)}</td><td><button class="btn tiny" data-edit="${esc(row.id)}" type="button">Edit</button> <button class="btn tiny danger" data-delete="${esc(row.id)}" type="button">Delete</button></td></tr>`).join("");
+  $("emptyAdmin").textContent = rows.length ? "" : "No results added yet.";
+  body.querySelectorAll("[data-edit]").forEach(button => button.addEventListener("click", () => editResult(button.dataset.edit)));
+  body.querySelectorAll("[data-delete]").forEach(button => button.addEventListener("click", () => deleteResult(button.dataset.delete)));
+}
+function renderAll() { renderDashboard(); renderAdmin(); }
+function clearForm() { const form = $("resultForm"); if (!form) return; form.reset(); $("resultId").value = ""; $("formTitle").textContent = "Add Result"; }
+function editResult(id) {
+  const row = getResults().find(item => item.id === id); if (!row) return;
+  $("resultId").value = row.id;
+  [["event","event"],["house","house"],["participant","participant"],["regNo","regNo"],["rank","rank"],["points","points"],["date","date"],["remarks","remarks"]].forEach(([field,key]) => { $(field).value = row[key] ?? ""; });
+  $("formTitle").textContent = "Edit Result"; window.scrollTo({ top: 0, behavior: "smooth" });
+}
+async function deleteResult(id) {
+  if (!confirm("Delete this result?")) return;
+  const { error } = await supabaseClient.from("results").delete().eq("id", id);
+  if (error) return reportError(error);
+  await refreshResults();
+}
+async function refreshResults() { try { await loadResults(); renderAll(); } catch (error) { reportError(error); } }
+
+// Excel import: validate spreadsheet rows, preview them, then insert into Supabase.
+let excelImportRows = [];
+const EXCEL_HOUSES = ["Yellow House", "Blue House", "Red House", "Green House"];
+const EXCEL_RANKS = ["1st Place", "2nd Place", "3rd Place", "Participation", "Special Award"];
+function excelHeader(value) { return String(value ?? "").trim().toLowerCase().replace(/[\s._-]+/g, ""); }
+function excelValue(row, aliases) { const key = Object.keys(row).find(item => aliases.includes(excelHeader(item))); return key === undefined ? "" : row[key]; }
+function excelDate(value) {
+  if (!value) return "";
+  if (value instanceof Date && !Number.isNaN(value.getTime())) return value.toISOString().slice(0, 10);
+  if (typeof value === "number" && window.XLSX?.SSF) { const d = XLSX.SSF.parse_date_code(value); if (d) return `${d.y}-${String(d.m).padStart(2,"0")}-${String(d.d).padStart(2,"0")}`; }
+  const t = String(value).trim(); if (/^\d{4}-\d{1,2}-\d{1,2}$/.test(t)) return t;
+  const d = new Date(t); return Number.isNaN(d.getTime()) ? "" : d.toISOString().slice(0, 10);
+}
+function normalizeExcelRow(source, index) {
+  const event = String(excelValue(source,["event","eventname","competition","competitionname"])).trim();
+  const houseRaw = String(excelValue(source,["house","housename","team"])).trim();
+  const participant = String(excelValue(source,["participant","participantname","name","studentname"])).trim();
+  const regNo = String(excelValue(source,["regno","registernumber","registrationnumber"])).trim();
+  const rankRaw = String(excelValue(source,["rank","position","place","result"])).trim();
+  const pointsRaw = excelValue(source,["points","point","score"]), points = Number(pointsRaw);
+  const date = excelDate(excelValue(source,["date","eventdate"]));
+  const remarks = String(excelValue(source,["remarks","remark","notes"])).trim();
+  const house = EXCEL_HOUSES.find(x => x.toLowerCase() === houseRaw.toLowerCase()) || houseRaw;
+  const rank = EXCEL_RANKS.find(x => x.toLowerCase() === rankRaw.toLowerCase()) || rankRaw;
+  const errors=[]; if(!event) errors.push("Event is required"); if(!EXCEL_HOUSES.includes(house)) errors.push("House must be Yellow, Blue, Red or Green House");
+  if(!participant) errors.push("Participant is required"); if(!EXCEL_RANKS.includes(rank)) errors.push("Invalid rank");
+  if(pointsRaw === "" || pointsRaw === null || pointsRaw === undefined || !Number.isFinite(points) || points < 0) errors.push("Points must be a number 0 or above");
+  return {excelRow:index+2,event,house,participant,regNo,rank,points,date,remarks,errors};
+}
+function setExcelStatus(message,isError=false) { const el=$("excelImportStatus"); if(el){el.textContent=message;el.classList.toggle("excel-error",isError);} }
+function renderExcelPreview() {
+  const wrap=$("excelPreviewWrap"), body=$("excelPreviewRows"), button=$("importExcel"); if(!wrap||!body||!button)return;
+  wrap.hidden=!excelImportRows.length;
+  body.innerHTML=excelImportRows.map(r=>`<tr><td>${r.excelRow}</td><td>${esc(r.event)}</td><td>${esc(r.house)}</td><td>${esc(r.participant)}</td><td>${esc(r.regNo||"—")}</td><td>${esc(r.rank)}</td><td>${esc(r.points)}</td><td class="${r.errors.length?"excel-error":"excel-valid"}">${esc(r.errors.join("; ")||"Ready")}</td></tr>`).join("");
+  const valid=excelImportRows.filter(r=>!r.errors.length).length; button.disabled=valid===0;
+  setExcelStatus(`${excelImportRows.length} row(s) found · ${valid} ready to import · ${excelImportRows.length-valid} invalid.`);
+}
+async function readExcelFile(file) {
+  if(!window.XLSX) throw new Error("Excel reader did not load. Check your internet connection and reload.");
+  const wb=XLSX.read(await file.arrayBuffer(),{type:"array",cellDates:true}), sheet=wb.Sheets[wb.SheetNames[0]];
+  if(!sheet) throw new Error("The selected file does not contain a worksheet.");
+  const rows=XLSX.utils.sheet_to_json(sheet,{defval:"",raw:true}); if(!rows.length) throw new Error("No data rows found. Put column headings in the first row.");
+  excelImportRows=rows.map(normalizeExcelRow); renderExcelPreview();
+}
+async function importExcelResults() {
+  const valid=excelImportRows.filter(r=>!r.errors.length); if(!valid.length)return; const skipped=excelImportRows.length-valid.length;
+  if(!confirm(`Import ${valid.length} valid result(s) into the live scoreboard?${skipped?` ${skipped} invalid row(s) will be skipped.`:""} Existing results will not be deleted.`))return;
+  const button=$("importExcel"); button.disabled=true; button.textContent="Importing...";
+  try {
+    const payload=valid.map(resultToDatabase);
+    for(let i=0;i<payload.length;i+=100){const {error}=await supabaseClient.from("results").insert(payload.slice(i,i+100));if(error)throw error;}
+    await refreshResults(); excelImportRows=[]; $("excelFile").value=""; $("excelPreviewWrap").hidden=true;
+    setExcelStatus(`Successfully imported ${valid.length} result(s). ${skipped} invalid row(s) skipped.`); alert(`Successfully imported ${valid.length} result(s).`);
+  } catch(error){reportError(error);setExcelStatus(`Import stopped: ${error.message||error}`,true);}
+  finally{button.textContent="Import Results";button.disabled=!excelImportRows.some(r=>!r.errors.length);}
+}
+function downloadExcelTemplate() {
+  if(!window.XLSX)return alert("Template download unavailable. Check your internet connection and reload.");
+  const rows=[["Event","House","Participant","RegNo","Rank","Points","Date","Remarks"],["Solo Dance","Yellow House","Student Name","REG001","1st Place",10,"2026-12-19",""]];
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),"Results");XLSX.writeFile(wb,"VIBRANZA_Results_Template.xlsx");
 }
 
-/* Excel import panel */
-.excel-import-controls { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
-.excel-import-controls label { display:block; width:100%; color:#344054; font-size:13px; font-weight:700; }
-.excel-import-controls input[type="file"] { max-width:100%; padding:9px; border:1px solid var(--line); border-radius:9px; background:#fff; }
-#excelImportStatus { margin:14px 0 0; font-size:13px; }
-#excelPreviewWrap { margin-top:16px; }
-.excel-error { color:#b42318; font-weight:650; }
-.excel-valid { color:#187044; font-weight:650; }
-#importExcel:disabled { opacity:.5; cursor:not-allowed; }
-
-
-/* Highest-scoring house and event-wise results */
-.house-card.highest-house { border: 2px solid #d6a514; border-top-width: 5px; background: linear-gradient(145deg, #fff9df, var(--surface)); box-shadow: 0 8px 24px #d6a51430; }
-.winner-label { display: inline-flex; align-items: center; padding: 5px 9px; border-radius: 20px; background: #f8e7a8; color: #765400; font-size: 11px; font-weight: 800; letter-spacing: .03em; }
-#eventWiseRows { display: grid; gap: 18px; }
-.event-result-card { min-width: 0; padding: 17px; border: 1px solid var(--line); border-radius: 13px; background: var(--surface); }
-.event-result-heading { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 12px; }
-.event-result-heading h3 { margin: 4px 0 0; color: var(--ink); }
-.event-result-heading > strong { color: var(--navy); font-size: 22px; white-space: nowrap; }
-.event-result-heading small { color: var(--muted); font-size: 12px; }
-.event-number { color: var(--muted); font-size: 10px; font-weight: 800; letter-spacing: .12em; }
-.event-house-totals { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 13px; }
-.event-house-chip { padding: 6px 10px; border-radius: 20px; background: #f1f4f8; color: var(--ink); font-size: 12px; }
-.event-house-winner { background: #fff0bd; color: #765400; outline: 1px solid #e3bd50; }
-.event-empty { padding: 18px; text-align: center; border: 1px dashed var(--line); border-radius: 12px; }
-@media (max-width: 600px) { .event-result-card { padding: 12px; } .event-result-heading h3 { font-size: 17px; } }
-
-
-/* Right-side summary of uploaded event scores */
-.results-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) 285px;
-  align-items: start;
-  gap: 18px;
-}
-.results-main { min-width: 0; }
-.event-summary-panel {
-  position: sticky;
-  top: 18px;
-  margin-top: 20px;
-  padding: 0;
-  overflow: hidden;
-}
-.event-summary-top {
-  padding: 20px;
-  color: #fff;
-  background: linear-gradient(135deg, #142b59, #087fc4);
-}
-.event-summary-label {
-  display: block;
-  color: #dbeafe;
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: .08em;
-}
-.event-summary-top > strong {
-  display: block;
-  margin: 5px 0;
-  color: #fff;
-  font-size: 42px;
-  line-height: 1.1;
-}
-.event-summary-top small { color: #e1efff; }
-.event-summary-panel h3 {
-  margin: 18px 17px 8px;
-  color: var(--navy);
-  font-size: 15px;
-}
-.event-summary-list {
-  margin: 0;
-  padding: 0 17px 17px 38px;
-}
-.event-summary-list li {
-  padding: 11px 0;
-  border-bottom: 1px solid var(--line);
-}
-.event-summary-list li:last-child { border-bottom: 0; }
-.event-summary-list li > div { min-width: 0; }
-.event-summary-list li b {
-  display: block;
-  overflow-wrap: anywhere;
-  color: var(--ink);
-  font-size: 13px;
-}
-.event-summary-list li span {
-  display: block;
-  margin-top: 3px;
-  color: var(--muted);
-  font-size: 11px;
-}
-.event-summary-list li > strong {
-  display: block;
-  margin-top: 5px;
-  color: #176fb1;
-  font-size: 13px;
-}
-.event-summary-panel > #eventSummary > p { padding: 0 17px 17px; }
-@media (max-width: 900px) {
-  .results-layout { grid-template-columns: minmax(0, 1fr) 245px; }
-}
-@media (max-width: 700px) {
-  .results-layout { grid-template-columns: 1fr; }
-  .event-summary-panel { position: static; margin-top: 0; }
-}
+document.addEventListener("DOMContentLoaded", async () => {
+  await refreshResults();
+  const form = $("resultForm");
+  if (form) form.addEventListener("submit", async event => {
+    event.preventDefault();
+    const id = $("resultId").value;
+    const item = { event: $("event").value.trim(), house: $("house").value, participant: $("participant").value.trim(),
+      regNo: $("regNo").value.trim(), rank: $("rank").value, points: Number($("points").value), date: $("date").value, remarks: $("remarks").value.trim() };
+    const query = id
+      ? supabaseClient.from("results").update(resultToDatabase(item)).eq("id", id)
+      : supabaseClient.from("results").insert(resultToDatabase(item));
+    const { error } = await query;
+    if (error) return reportError(error);
+    clearForm(); await refreshResults();
+  });
+  $("cancelEdit")?.addEventListener("click", clearForm);
+  $("excelFile")?.addEventListener("change", async event => { const file=event.target.files?.[0]; excelImportRows=[]; if(!file)return; try{await readExcelFile(file);}catch(error){setExcelStatus(error.message||String(error),true);$("importExcel").disabled=true;} });
+  $("importExcel")?.addEventListener("click", importExcelResults);
+  $("downloadExcelTemplate")?.addEventListener("click", downloadExcelTemplate);
+  $("exportCsv")?.addEventListener("click", () => {
+    const rows = getResults(), fields = ["date","event","house","participant","regNo","rank","points","remarks"];
+    const csv = [fields.join(","), ...rows.map(row => fields.map(key => '"' + String(row[key] ?? "").replace(/"/g,'""') + '"').join(","))].join("\r\n");
+    const url = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8;" }));
+    const link = document.createElement("a"); link.href = url; link.download = "vibranza-house-points.csv"; link.click(); URL.revokeObjectURL(url);
+  });
+});
