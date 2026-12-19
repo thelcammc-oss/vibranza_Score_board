@@ -174,8 +174,12 @@ footer { padding: 22px 16px; color: #69768a; font-size: 12px; text-align: center
   .stats .stat, .house-card, .panel, .house-details-updated { opacity: 1; transform: none; animation: none !important; transition: none !important; }
 }
 
-.event-result-group { margin: 18px 0 26px; }
-.event-result-group:last-child { margin-bottom: 0; }
-.event-result-group h3 { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; padding: 12px 15px; color: var(--navy); background: #eef6fd; border-left: 4px solid var(--gold); border-radius: 9px; font-size: 16px; }
-.event-result-group h3 span { color: var(--muted); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.event-result-group table { min-width: 720px; }
+/* Excel import panel */
+.excel-import-controls { display:flex; flex-wrap:wrap; align-items:end; gap:12px; }
+.excel-import-controls label { display:block; width:100%; color:#344054; font-size:13px; font-weight:700; }
+.excel-import-controls input[type="file"] { max-width:100%; padding:9px; border:1px solid var(--line); border-radius:9px; background:#fff; }
+#excelImportStatus { margin:14px 0 0; font-size:13px; }
+#excelPreviewWrap { margin-top:16px; }
+.excel-error { color:#b42318; font-weight:650; }
+.excel-valid { color:#187044; font-weight:650; }
+#importExcel:disabled { opacity:.5; cursor:not-allowed; }
